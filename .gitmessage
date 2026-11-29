@@ -1,0 +1,13 @@
+<type>: <subject>
+
+# <type> 类型说明:
+# feat: 新增功能
+# fix: 修复 Bug
+# docs: 修改文档 (如 README)
+# style: 代码格式调整 (不影响逻辑)
+# refactor: 代码重构
+# perf: 性能优化
+# test: 添加或修改测试
+# chore: 构建过程或辅助工具变动
+
+# <subject> 简短描述 (50字以内，动宾结构)
