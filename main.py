@@ -1,5 +1,5 @@
 from fastapi import FastAPI
-from routers import users
+from routers import users, AI_router
 from fastapi.middleware.cors import CORSMiddleware
 import uvicorn
 from contextlib import asynccontextmanager
@@ -19,10 +19,13 @@ async def lifespan(app: FastAPI):
         await conn.run_sync(Base.metadata.create_all)
     print("✅ 数据库表创建完成！")
 
-    yield  # 这里是分界线，yield 之前的代码在启动时运行，之后的在关闭时运行
-
-    # ---- 服务关闭时执行的代码（如果需要清理资源可以写在这里）----
-    print("服务正在关闭...")
+    try:
+        yield
+    finally:
+        # ---- 服务关闭时释放连接池 ----
+        print("服务正在关闭...")
+        await AI_router.close_client()
+        await async_engine.dispose()
 
 
 # 2. 把 lifespan 传给 FastAPI 实例
@@ -44,8 +47,9 @@ async def root():
     return {"msg": "你好"}
 
 
-# 注册用户路由
+# 注册路由
 app.include_router(users.router)
+app.include_router(AI_router.router)
 
 if __name__ == "__main__":
     uvicorn.run(app, host="0.0.0.0", port=8000)
