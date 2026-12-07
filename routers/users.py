@@ -9,6 +9,10 @@ from config.db_config import get_db
 from crud import users
 from utils.response import seccess_response
 
+
+
+
+
 router = APIRouter(prefix="/api/user",tags=["users"])
 
 
@@ -85,3 +89,6 @@ async def update_password(
     if not res_changa_pwd:
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=" 修改密码失败, 请稍后再试")
     return seccess_response(message="修改密码成功")
+
+
+

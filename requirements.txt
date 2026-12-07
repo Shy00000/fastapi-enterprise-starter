@@ -11,3 +11,6 @@ python-multipart
 httpx
 redis
 celery
+asyncmy
+greenlet
+aiomysql

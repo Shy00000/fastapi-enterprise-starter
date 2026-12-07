@@ -5,9 +5,9 @@ import os
 #数据库URL
 load_dotenv()
 db_password = os.getenv("DB_PASSWORD")
+db_host = os.getenv("DB_HOST", "localhost")
 
-
-ASYNC_DATABASE_URL = f"mysql+asyncmy://root:{db_password}@localhost:3306/my_backend?charset=utf8mb4"
+ASYNC_DATABASE_URL = f"mysql+aiomysql://root:{db_password}@{db_host}/my_backend"
 async_engine = create_async_engine(
     ASYNC_DATABASE_URL,
     echo=True,
@@ -38,4 +38,4 @@ async def get_db():
             await session.close()
 
 
-
+REDIS_URL = os.getenv("REDIS_URL")

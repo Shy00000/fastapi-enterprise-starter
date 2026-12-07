@@ -1,4 +1,4 @@
-from datetime import datetime,timedelta,UTC
+from datetime import datetime,timedelta,timezone
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from models.users import User, UserToken
@@ -35,7 +35,7 @@ async def create_user(db: AsyncSession, user_data:UserRequest):
 async def create_token(db: AsyncSession, user_id: int):
     # 1. 生成干净的字符串 token 和过期时间
     token = str(uuid.uuid4())
-    expires_at = datetime.now(UTC) + timedelta(days=7)
+    expires_at = datetime.now(timezone.utc) + timedelta(days=7)
 
     # 2. 去数据库查这个用户有没有之前的记录
     query = select(UserToken).where(UserToken.user_id == user_id)

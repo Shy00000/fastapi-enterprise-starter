@@ -1,22 +1,12 @@
 import json
 from typing import Any
-
 import redis.asyncio as redis
+from config.db_config import REDIS_URL  # 从第二步拿过来
 
 
-REDIS_HOST = "localhost"
-REDIS_PORT = 6379
-REDIS_DB = 0
+redis_client = redis.from_url(REDIS_URL, decode_responses=True)
 
 
-
-#创建redis的连接对象
-redis_client = redis.Redis(
-    host=REDIS_HOST,         #redis 服务器的主机地址
-    port=REDIS_PORT,         #redis 端口号
-    db=REDIS_DB,             #redis 数据库编号,0~15
-    decode_responses=True    # 是否将字节数据解码为字符串
-)
 
 #设置 和 读取(字符串 和 列表或字典)"[{}]"
 # 读取: 字符串
