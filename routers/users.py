@@ -1,13 +1,15 @@
-from models.users import User
+from models.users import ReceivedData, User
 from utils.auth import get_current_user
 from fastapi import APIRouter, Depends
 from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette import status
-from schemas.users import UserRequest, UserAuthResponse, UserInfoResponse, UserUpdateRequest, UserChangePasswordRequest
+from schemas.users import UserRequest, UserAuthResponse, UserInfoResponse, UserUpdateRequest, UserChangePasswordRequest, DataReceiveRequest
 from config.db_config import get_db
 from crud import users
 from utils.response import seccess_response
+from news_cache import set_cache, get_cache
+from config.cache_conf import redis_client
 
 
 
@@ -89,6 +91,50 @@ async def update_password(
     if not res_changa_pwd:
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=" 修改密码失败, 请稍后再试")
     return seccess_response(message="修改密码成功")
+
+
+common_router = APIRouter(tags=["common"])
+
+
+@common_router.post("/api/data")
+async def receive_data(
+        data: DataReceiveRequest,
+        user: User = Depends(get_current_user),
+        db: AsyncSession = Depends(get_db)
+):
+    record = ReceivedData(
+        data_type=data.data_type,
+        payload=data.payload,
+        user_id=user.id
+    )
+    db.add(record)
+    await db.commit()
+    await db.refresh(record)
+    return seccess_response(message="数据接收并保存成功", data={
+        "id": record.id,
+        "data_type": record.data_type,
+        "payload": record.payload,
+        "user_id": record.user_id,
+        "created_at": record.created_at
+    })
+
+
+@common_router.get("/test-cache")
+async def test_cache():
+    cached = await get_cache("test_cache_key")
+    if cached:
+        return {"msg": "来自 Redis 缓存", "data": cached}
+
+    fake_data = {"id": 1, "title": "新闻标题"}
+    await set_cache("test_cache_key", fake_data, expire=10)
+    return {"msg": "来自 MySQL，已存入缓存", "data": fake_data}
+
+
+@common_router.get("/test-redis")
+async def test_redis():
+    await redis_client.set("test_redis_key", "hello")
+    val = await redis_client.get("test_redis_key")
+    return {"value": val}
 
 
 

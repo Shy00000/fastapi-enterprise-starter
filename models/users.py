@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Optional
 
-from sqlalchemy import Index, Integer, String, Enum, DateTime, ForeignKey
+from sqlalchemy import Index, Integer, String, Enum, DateTime, ForeignKey, JSON
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -60,3 +60,14 @@ class UserToken(Base):
 
     def __repr__(self):
         return f"<UserToken(id={self.id}, user_id={self.user_id}, token='{self.token}')>"
+
+
+class ReceivedData(Base):
+    """客户端提交的通用JSON数据"""
+    __tablename__ = 'received_data'
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True, comment="数据ID")
+    data_type: Mapped[str] = mapped_column(String(50), nullable=False, comment="数据类型")
+    payload: Mapped[dict] = mapped_column(JSON, nullable=False, comment="JSON数据内容")
+    user_id: Mapped[int] = mapped_column(Integer, ForeignKey(User.id), nullable=False, comment="提交用户ID")
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now, comment="创建时间")

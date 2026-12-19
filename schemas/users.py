@@ -1,4 +1,4 @@
-from typing import Optional
+from typing import Any, Optional
 
 from pydantic import BaseModel, Field, ConfigDict
 
@@ -54,3 +54,8 @@ class UserUpdateRequest(BaseModel):
 class UserChangePasswordRequest(BaseModel):
     old_password: str = (Field(..., alias="oldPassword", description="旧密码"))
     new_password: str = (Field(..., min_length=6, alias="newPassword", description="新密码"))
+
+
+class DataReceiveRequest(BaseModel):
+    data_type: str = Field(..., min_length=1, max_length=50, description="数据类型")
+    payload: dict[str, Any] = Field(..., description="任意JSON对象")

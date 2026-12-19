@@ -19,16 +19,23 @@ from utils.auth import get_current_user
 load_dotenv()
 
 BASE_URL = os.getenv(
-    "DASHSCOPE_BASE_URL", "https://dashscope.aliyuncs.com/compatible-mode/v1"
+    "DEEPSEEK_BASE_URL", "https://api.deepseek.com"
 )
-CHAT_MODEL = os.getenv("CHAT_MODEL", "qwen-plus")
-EMBED_MODEL = os.getenv("EMBED_MODEL", "text-embedding-v3")
-API_KEY = os.getenv("DASHSCOPE_API_KEY")
+CHAT_MODEL = os.getenv("CHAT_MODEL", "deepseek-chat")
+EMBED_MODEL = os.getenv("EMBED_MODEL", "nomic-embed-text")
+API_KEY = os.getenv("DEEPSEEK_API_KEY")
 
 # 全局复用一个连接池：RAG 一次问答会多次调用模型，每次新建 client 都要重做 TCP/TLS 握手
 client = httpx.AsyncClient(
     base_url=BASE_URL,
     timeout=httpx.Timeout(60.0, connect=10.0),
+)
+
+# 本地 Ollama 向量化客户端
+EMBED_BASE_URL = "http://localhost:11434/v1"
+embed_client = httpx.AsyncClient(
+    base_url=EMBED_BASE_URL,
+    timeout=httpx.Timeout(timeout=60.0, connect=10.0),
 )
 
 router = APIRouter(
@@ -64,10 +71,11 @@ def _headers() -> dict[str, str]:
     return {"Authorization": f"Bearer {API_KEY}"}
 
 
-async def _post(path: str, payload: dict) -> dict:
+async def _post(path: str, payload: dict, use_local: bool = False) -> dict:
     """同步型调用共用的请求 + 错误翻译，避免每个接口重复 try/except。"""
+    http_client = embed_client if use_local else client
     try:
-        resp = await client.post(path, headers=_headers(), json=payload)
+        resp = await http_client.post(path, headers=_headers(), json=payload)
         resp.raise_for_status()
     except httpx.TimeoutException as exc:
         raise HTTPException(status_code=504, detail="大模型响应超时，请稍后再试") from exc
@@ -150,7 +158,7 @@ async def chat_stream(req: ChatRequest):
 @router.post("/embed")
 async def embed(req: EmbedRequest):
     """给向量库建索引用：文本进、向量出。"""
-    data = await _post("/embeddings", {"model": EMBED_MODEL, "input": req.texts})
+    data = await _post("/embeddings", {"model": EMBED_MODEL, "input": req.texts}, use_local=True)
     # 百炼不保证返回顺序与输入一致，按 index 排序后再拼回去
     items = sorted(data["data"], key=lambda item: item.get("index", 0))
     return {
